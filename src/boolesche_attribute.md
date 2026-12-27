@@ -3,7 +3,7 @@
 Die meisten Attribute in HTML benötigen einen Wert. Z. B. wird dem Attribut `href` immer ein Link zugewiesen.
 
 ```html
-<a href = "https://www.ghse.de">
+<a href = "https://www.ghse.de">GHSE</a>
 ```
 
 Boolesche Attribute werden einfach nur angegeben
@@ -24,4 +24,4 @@ In Jinja-Templates geben wir den Namen des Attributs mit einem `if`-Ausdruck aus
 <input type="checkbox" {{ "checked" if true }}>
 ```
 
-Wenn die Bedingung hinter `if` den Wert `true` hat, wird das Attribut angegeben. Ansonsten wird es ausgelassen.
+Wenn die Bedingung hinter `if` wahr ist, wird das Attribut angegeben. Ansonsten wird es ausgelassen.

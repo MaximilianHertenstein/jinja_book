@@ -2,7 +2,7 @@
 
 Um in einem Programm Templates zu rendern, müssen wir zunächst das Template in einer Datei speichern.
 Dafür bietet es sich an, im Projektordner einen neuen Ordner mit dem Namen `templates` zu erstellen.
-Dort speichern wir den Template-Code von oben
+Dort speichern wir den Template-Code aus dem letzten Kapitel
 
 ```html,jinja,greet_user.html
 <p> Hallo {{ username + ". Wie geht es dir?" }} </p>
@@ -32,16 +32,16 @@ from jinja2 import Environment, FileSystemLoader
 
 Dadurch werden die Klassen `Environment` und `FileSystemLoader` importiert.
 
-Jetzt können wir mit dem folgenden Code ein `Environment` erzeugen. So heißt die Templating-Engine in Jinja.
+Jetzt können wir mit dem folgenden Code ein `Environment` erzeugen. Dieses Objekt lädt unsere Templates und enthält die Einstellungen für das Rendern.
 
 ```python,py-execute
 loader = FileSystemLoader("templates")
 environment = Environment(loader=loader, autoescape=True)
 ```
 
-Dieses sucht im eben erstellten Ordner `templates` nach Dateien.
-Weil wir `autoescape=True` verwendet haben, können wir mit diesem `Environment` HTML-Templates rendern.
-Sonderzeichen in den Werten werden dabei umgewandelt, z. B. `<` in `&lt;`. Der Browser zeigt sie dann als Text an.
+Durch den `FileSystemLoader` sucht es im eben erstellten Ordner `templates` nach den Dateien.
+Weil wir `autoescape=True` verwendet haben, werden HTML-Sonderzeichen in den Werten umgewandelt, z. B. `<` in `&lt;`.
+Der Browser zeigt sie dann als Text an. Ohne diese Einstellung könnte ein Benutzer über seinen Namen eigenen HTML-Code in die Seite einfügen.
 
 Wir können das `Environment` nun nutzen, um ein Template zu rendern und den Output in einem String zu speichern.
 Dafür übergeben wir der Methode `get_template` den Namen des Templates und der Methode `render` einen Wert für den Parameter.

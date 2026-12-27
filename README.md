@@ -2,6 +2,8 @@
 
 Ein mdBook über die Templating-Engine [Jinja](https://jinja.palletsprojects.com/) mit Codeblöcken, die im Browser laufen (Pyodide 314.0.8).
 
+**📖 Zum Buch:** https://maximilianhertenstein.github.io/jinja_book/
+
 Zum Bauen genügt mdBook 0.5.4: `mdbook build` oder `mdbook serve`.
 
 ## Interaktive Blöcke

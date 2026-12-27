@@ -1,7 +1,7 @@
 # Kontrollstrukturen
 
-In Jinja-Templates können `for`-Schleifen und `if`-`else`-Statements ähnlich wie in Python genutzt werden.
-Sie stehen zwischen `{%` und `%}` und müssen mit `{% endfor %}` oder `{% endif %}` beendet werden.
+In Jinja-Templates können `for`-Schleifen und `if-else`-Statements ähnlich wie in Python genutzt werden.
+Die Anweisungen stehen zwischen `{%` und `%}`. Eine Schleife endet mit `{% endfor %}`, ein `if-else`-Statement mit `{% endif %}`.
 Im Folgenden sind Beispiele für die in Templates wichtigsten Kontrollstrukturen zu sehen.
 
 ## Zählerschleifen

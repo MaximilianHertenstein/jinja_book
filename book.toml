@@ -4,5 +4,5 @@ authors = ["MaximilianHertenstein"]
 language = "de"
 
 [output.html]
-additional-css = ["src/book_theme/runner.css"]
-additional-js = ["src/book_theme/keyboard-guard.js", "src/book_theme/runner.js"]
+additional-css = ["src/book_theme/code-editor.css", "src/book_theme/runner.css"]
+additional-js = ["src/book_theme/keyboard-guard.js", "src/book_theme/code-editor.js", "src/book_theme/runner.js"]

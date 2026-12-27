@@ -1,4 +1,4 @@
-/* Zusatz-Theme für den Code-Runner (runner.js), theme-aware via mdBook-Variablen. */
+/* Gehört zu runner.js, identisch in python_book, jinja_book und fastapi_book. */
 
 :root {
     --py-accent: #2e8b40;
@@ -7,35 +7,44 @@
     --py-radius: 8px;
     --template-color: #a84300;
     --python-color: #6f42c1;
+    --request-color: #00696f;
 }
 
 :is(html.coal, html.navy, html.ayu) {
     --py-error: #ff938a;
     --template-color: #ffa94d;
     --python-color: #c4a7ff;
+    --request-color: #5fd3da;
 }
 
-/* Template- und Python-Blöcke unterscheiden; Ausgaben bleiben ohne Beschriftung. */
-pre:has(> code:is(.jinja, .jinja-execute)) {
-    --block-color: var(--template-color);
-    --block-label: "HTML-Template";
-}
+/* Beschriftung nur auf Seiten, auf denen verschiedene Blockarten vorkommen. */
+main:has(code:is(.jinja, .jinja-execute, .fastapi)) {
+    & pre:has(> code:is(.jinja, .jinja-execute)) {
+        --block-color: var(--template-color);
+        --block-label: "HTML-Template";
+    }
 
-pre:has(> code:is(.jinja-render, .py-execute)) {
-    --block-color: var(--python-color);
-    --block-label: "Python";
-}
+    & pre:has(> code:is(.jinja-render, .py-execute, .fastapi)) {
+        --block-color: var(--python-color);
+        --block-label: "Python";
+    }
 
-pre:has(> code:is(.jinja, .jinja-execute, .jinja-render, .py-execute)) {
-    border-left: 4px solid var(--block-color);
+    & pre:has(> code.fastapi-request) {
+        --block-color: var(--request-color);
+        --block-label: "HTTP-Anfrage";
+    }
 
-    &::before {
-        content: var(--block-label);
-        display: block;
-        padding: .3rem .75rem;
-        color: var(--block-color);
-        background: var(--quote-bg);
-        font: 600 1.3rem/1.4 sans-serif;
+    & pre:has(> code[contenteditable]) {
+        border-left: 4px solid var(--block-color);
+
+        &::before {
+            content: var(--block-label);
+            display: block;
+            padding: .3rem .75rem;
+            color: var(--block-color);
+            background: var(--quote-bg);
+            font: 600 1.3rem/1.4 sans-serif;
+        }
     }
 }
 
@@ -108,6 +117,17 @@ pre:has(.py-stop-btn) > .buttons {
     .py-error {
         color: var(--py-error);
     }
+}
+
+.py-preview {
+    display: block;
+    width: 100%;
+    height: 9rem;
+    box-sizing: border-box;
+    margin-top: .75rem;
+    border: 1px solid var(--table-border-color);
+    background: #fff;
+    color-scheme: light;
 }
 
 @media print {

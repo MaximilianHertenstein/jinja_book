@@ -1,13 +1,34 @@
-// Interaktive Codeblöcke. Alle sind editierbar, Pyodide und Jinja laden erst beim ersten Klick.
+// Interaktive Codeblöcke. Diese Datei und runner.css sind in python_book, jinja_book und
+// fastapi_book identisch: Änderungen immer in alle drei Bücher kopieren.
+// Alle Blöcke sind editierbar. Pyodide und Pakete laden erst beim ersten Klick, PyScript nur auf Seiten, die es nutzen.
+//   ```python,py-execute     Python-Code, alle Blöcke einer Seite teilen sich die Variablen
 //   ```html,jinja            Template ohne Button
 //   ```html,jinja,name.html  wie oben, liegt für Python und include als templates/name.html bereit
 //   ```html,jinja-execute    Template, das ohne Werte gerendert wird
 //   ```python,jinja-render   Werte, mit denen das Template darüber gerendert wird
-//   ```python,py-execute     normaler Python-Code
+//   ```python,fastapi        vollständiges Programm mit einer FastAPI-App namens app, ohne Button
+//   ```http,fastapi-request  Anfrage, die an die App darüber geschickt wird
 (() => {
   const BASE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+  const PYSCRIPT = 'https://pyscript.net/releases/2026.7.3/';
 
   const el = (tag, props) => Object.assign(document.createElement(tag), props);
+
+  const pyscripts = document.querySelectorAll('script[type="py"], script[type="py-editor"]');
+  // Ohne eigene config bliebe PyScript auf seiner mitgelieferten Pyodide-Version.
+  for (const script of pyscripts) {
+    try {
+      const config = JSON.parse(script.getAttribute('config') || '{}');
+      config.interpreter = BASE + 'pyodide.mjs';
+      script.setAttribute('config', JSON.stringify(config));
+    } catch {}
+  }
+  if (pyscripts.length) {
+    document.head.append(
+      el('link', { rel: 'stylesheet', href: PYSCRIPT + 'core.css' }),
+      el('script', { type: 'module', src: PYSCRIPT + 'core.js' }),
+    );
+  }
 
   let worker;
   let queue = Promise.resolve();
@@ -36,7 +57,7 @@
     // shortcut: Ausgabe endet nach 20.000 Zeichen, sonst flutet print() in Endlosschleifen die Seite.
     const MAX_OUTPUT = 20_000;
     const decoder = new TextDecoder();
-    let run, written;
+    let pyodide, run, answer, written;
 
     const write = (bytes) => {
       if (written < MAX_OUTPUT) {
@@ -47,27 +68,45 @@
       return bytes.length;
     };
 
+    const ask = (prompt) => new Promise((resolve) => {
+      answer = resolve;
+      postMessage({ ask: prompt });
+    });
+
     const load = async () => {
       const { loadPyodide } = await import(BASE + 'pyodide.mjs');
-      const pyodide = await loadPyodide({ indexURL: BASE });
-      await pyodide.loadPackage('jinja2', { messageCallback() {} });
+      pyodide = await loadPyodide({ indexURL: BASE });
       pyodide.setStdout({ write });
       pyodide.setStderr({ write });
       // Eigene globals, damit Nutzer-Code diese Namen nicht überschreiben kann.
-      const globals = pyodide.toPy({});
+      const globals = pyodide.toPy({ ask, showHtml: (html) => postMessage({ html }) });
       pyodide.runPython(`
-import sys, traceback, __main__
+import builtins, sys, traceback, __main__
+from importlib.util import find_spec
 from pathlib import Path
-from jinja2 import Environment, FileSystemLoader
 from pyodide.code import eval_code, eval_code_async
+from pyodide.ffi import can_run_sync, run_sync
 
-folder = Path("templates")
-folder.mkdir()
-environment = Environment(loader=FileSystemLoader(folder), autoescape=True)
+def _input(prompt=""):
+    if not can_run_sync():
+        raise RuntimeError("input() braucht einen neueren Browser (ab Chrome 137, Firefox 153 oder Safari 27).")
+    print(prompt, end="", flush=True)
+    value = run_sync(ask(str(prompt)))
+    print(value)
+    return value
+
+builtins.input = _input
+
+async def run_python(code):
+    value = await eval_code_async(code, __main__.__dict__)
+    if value is not None:
+        print(repr(value))
 
 def render(template, code):
+    from jinja2 import Environment, FileSystemLoader
     values = {}
     eval_code(code, values)
+    environment = Environment(loader=FileSystemLoader("templates"), autoescape=True)
     try:
         print(environment.from_string(template).render(values).strip("\\n"))
     except Exception as e:
@@ -75,32 +114,81 @@ def render(template, code):
         line = getattr(e, "lineno", None) or (lines[-1] if lines else "?")
         return f"{type(e).__name__} in Zeile {line} des Templates: {getattr(e, 'message', None) or e}"
 
-# Gibt bei Fehlern im Template eine Meldung zurück, Fehler im Python-Code werden geworfen.
-async def run(code, template, files):
-    for name, source in files.to_py().items():
-        (folder / name).write_text(source)
+# Führt das Programm neu aus und schickt die Anfrage direkt an die App, ohne Server.
+async def request(program, text):
+    import anyio.to_thread, httpx
+    async def without_thread(function, *args, **kwargs):
+        return function(*args)
+    anyio.to_thread.run_sync = without_thread  # Pyodide hat keine Threads, def-Endpunkte brauchen sonst welche
+
+    # Starlette prüft nur beim Import, ob python-multipart da ist. Kam es später dazu, neu importieren.
+    if "starlette" in sys.modules and "python_multipart" not in sys.modules and find_spec("python_multipart"):
+        for name in [name for name in sys.modules if name.split(".")[0] in ("fastapi", "starlette")]:
+            del sys.modules[name]
+
+    head, _, body = text.strip().partition("\\n\\n")
+    first, *header_lines = head.split("\\n")
     try:
-        if template is not None:
-            return render(template, code)
-        value = await eval_code_async(code, __main__.__dict__)
-        if value is not None:
-            print(repr(value))
+        method, url = first.split()[:2]
+        headers = [(name.strip(), value.strip()) for name, value in (line.split(":", 1) for line in header_lines)]
+    except ValueError:
+        return "Die Anfrage beginnt mit Methode und Adresse, z. B. GET http://localhost:8000/. Darunter steht pro Zeile ein Header, z. B. Accept: text/html."
+    namespace = {"__name__": "main"}
+    eval_code(program, namespace)
+    if "app" not in namespace:
+        return "Im Python-Block darüber fehlt die Variable app."
+    transport = httpx.ASGITransport(app=namespace["app"])
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost:8000") as client:
+        response = await client.request(method, url, headers=headers, content=body)
+    content_type = response.headers.get("content-type", "")
+    print(response.status_code, response.reason_phrase)
+    print(f"content-type: {content_type}\\n")
+    print(response.text)
+    if content_type.startswith("text/html"):
+        sys.stdout.flush()
+        showHtml(response.text)
+
+# Gibt eine Meldung zurück, wenn Template oder Anfrage fehlerhaft sind. Fehler im Python-Code werden geworfen.
+async def run(job):
+    for name, source in job.files.to_py().items():
+        Path("templates").mkdir(exist_ok=True)
+        Path("templates", name).write_text(source)
+    try:
+        if job.kind == "template":
+            return render(job.template, job.code)
+        if job.kind == "request":
+            return await request(job.app, job.code)
+        await run_python(job.code)
     finally:
         sys.stdout.flush()
 `, { globals, filename: 'runner.py' });
       return globals.get('run');
     };
 
+    // Lädt die Pakete, die ein Block braucht.
+    const loadPackages = async ({ kind, code, app = '' }) => {
+      const quiet = { messageCallback() {} };
+      await pyodide.loadPackagesFromImports(kind === 'request' ? app : code, quiet);
+      if (kind === 'template') await pyodide.loadPackage('jinja2', quiet);
+      if (kind === 'request') await pyodide.loadPackage('httpx', quiet);
+      if (/\b(Form|File|UploadFile)\b/.test(app)) {
+        await pyodide.loadPackage('micropip', quiet);
+        await pyodide.pyimport('micropip').install('python-multipart==0.0.37'); // fehlt in Pyodide
+      }
+    };
+
     onmessage = async ({ data }) => {
+      if ('answer' in data) return answer(data.answer);
       try {
         run ??= await load();
+        await loadPackages(data);
       } catch (e) {
         return postMessage({ fatal: String(e) });
       }
       written = 0;
       postMessage({ started: true });
       try {
-        const error = await run(data.code, data.template, data.files);
+        const error = await run(data);
         postMessage({ done: true, error });
       } catch (e) {
         postMessage({ done: true, error: String(e) });
@@ -143,9 +231,18 @@ async def run(code, template, files):
       } else if ('text' in data) {
         status.remove();
         out.append(data.text);
+      } else if ('html' in data) {
+        // sandbox: Skripte und Formulare aus der Antwort laufen nicht im Buch.
+        const preview = el('iframe', { className: 'py-preview', title: 'Anzeige im Browser' });
+        preview.setAttribute('sandbox', '');
+        preview.srcdoc = data.html;
+        out.append(preview);
+      } else if ('ask' in data) {
+        // shortcut: blockierender prompt()-Dialog statt Inline-Terminal; bei Bedarf py-editor nutzen.
+        worker.postMessage({ answer: prompt(data.ask || 'Eingabe für input:') ?? '' });
       } else if (data.fatal) {
         console.error(data.fatal);
-        abort('Pyodide konnte nicht geladen werden.');
+        abort('Python-Umgebung konnte nicht geladen werden.');
       } else if (data.done) {
         finish(data.error && cleanError(data.error));
       }
@@ -166,7 +263,7 @@ async def run(code, template, files):
     block.addEventListener('blur', () => rehighlight(block));
   }
 
-  // getJob liefert beim Start { code, template } aus den aktuellen Inhalten der Blöcke.
+  // getJob liefert beim Start den Auftrag für run(job) aus den aktuellen Inhalten der Blöcke.
   function addRunner(block, index, getJob) {
     const pre = block.parentElement;
     let bar = pre.querySelector('.buttons');
@@ -226,17 +323,20 @@ async def run(code, template, files):
 
   const start = () => {
     let above;
-    document.querySelectorAll('code:is(.jinja, .jinja-execute, .jinja-render, .py-execute)').forEach((block, index) => {
+    const blocks = document.querySelectorAll('code:is(.py-execute, .jinja, .jinja-execute, .jinja-render, .fastapi, .fastapi-request)');
+    blocks.forEach((block, index) => {
       makeEditable(block, index);
-      if (block.matches('.jinja')) {
+      const source = above;
+      if (block.matches('.jinja, .fastapi')) {
         above = block;
       } else if (block.matches('.jinja-execute')) {
-        addRunner(block, index, () => ({ code: '', template: codeOf(block) }));
+        addRunner(block, index, () => ({ kind: 'template', code: '', template: codeOf(block) }));
       } else if (block.matches('.jinja-render')) {
-        const template = above;
-        addRunner(block, index, () => ({ code: codeOf(block), template: codeOf(template) }));
+        addRunner(block, index, () => ({ kind: 'template', code: codeOf(block), template: codeOf(source) }));
+      } else if (block.matches('.fastapi-request')) {
+        addRunner(block, index, () => ({ kind: 'request', code: codeOf(block), app: codeOf(source) }));
       } else {
-        addRunner(block, index, () => ({ code: codeOf(block) }));
+        addRunner(block, index, () => ({ kind: 'python', code: codeOf(block) }));
       }
     });
   };

@@ -1,0 +1,8 @@
+[book]
+title = "Jinja"
+authors = ["MaximilianHertenstein"]
+language = "de"
+
+[output.html]
+additional-css = ["src/book_theme/additional.css"]
+additional-js = ["src/book_theme/keyboard-guard.js", "src/book_theme/runner.js"]

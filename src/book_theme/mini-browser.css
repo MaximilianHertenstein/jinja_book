@@ -1,0 +1,116 @@
+/* Gehört zu mini-browser.js, identisch in jinja_book, fastapi_book und http_book. */
+
+pre:has(> .http-page) {
+    --block-color: var(--template-color);
+    --block-label: "HTML";
+
+    &.code-changed {
+        --block-label: "HTML: geändert, mit ▶ übernehmen";
+    }
+}
+
+pre:has(> .http-request) {
+    --block-color: var(--request-color);
+    --block-label: "HTTP-Anfrage";
+}
+
+.http-window {
+    margin: 1rem 0 2rem;
+    border: 1px solid var(--table-border-color);
+    border-radius: 8px;
+    overflow: hidden;
+
+    &[hidden], & [hidden] {
+        display: none;
+    }
+
+    & iframe {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 11rem;
+        border: 0;
+        background: #fff;
+        color-scheme: light;
+    }
+}
+
+.http-tab {
+    width: fit-content;
+    max-width: min(24rem, 100% - 1rem);
+    box-sizing: border-box;
+    margin: .5rem .5rem 0;
+    padding: .3rem 1rem;
+    border: 1px solid var(--table-border-color);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    background: var(--quote-bg);
+    font: 1.3rem/1.4 sans-serif;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.http-address {
+    display: flex;
+    gap: .5rem;
+    padding: .5rem;
+    background: var(--quote-bg);
+    border-block: 1px solid var(--table-border-color);
+
+    & input {
+        flex: 1;
+        min-width: 0;
+        padding: .3rem .75rem;
+        border: 1px solid var(--searchbar-border-color);
+        border-radius: 999px;
+        background: var(--searchbar-bg);
+        color: var(--searchbar-fg);
+        font: 1.4rem var(--mono-font);
+    }
+
+    & button {
+        font-size: 1.4rem;
+    }
+}
+
+/* Bei selbst geschriebenen Anfragen stehen Methode und Adresse schon im Codeblock. */
+.http-response-only {
+    & .http-tab, &:not(.http-stoppable) .http-address, & .http-address input, & .http-box:first-child {
+        display: none;
+    }
+}
+
+.http-messages {
+    display: grid;
+    border-top: 1px solid var(--table-border-color);
+    background: var(--quote-bg);
+}
+
+.http-box {
+    min-width: 0;
+    padding: .75rem;
+
+    & + & {
+        border-top: 1px solid var(--table-border-color);
+    }
+
+    & strong {
+        color: var(--request-color);
+        font: 600 1.3rem/1.4 sans-serif;
+    }
+}
+
+.http-text {
+    margin: .3rem 0 0;
+    font-family: var(--mono-font);
+    font-size: var(--code-font-size);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media print {
+    .http-address button {
+        display: none;
+    }
+}

@@ -6,3 +6,4 @@
 - [Boolesche Attribute](./boolesche_attribute.md)
 - [Templates in anderen Templates aufrufen](./templates_aufrufen.md)
 - [Kontrollstrukturen](./kontrollstrukturen.md)
+- [Templates mit FastAPI rendern](./templates_mit_fastapi.md)

@@ -1,5 +1,5 @@
 // Mini-Browser mit Adresszeile. Diese Datei und mini-browser.css sind in jinja_book, fastapi_book und http_book identisch:
-// Änderungen immer in alle drei Bücher kopieren. Muss in book.toml nach code-editor.js und vor runner.js bzw. http.js stehen.
+// in fastapi_book ändern, dann dort scripts/copy-shared.sh ausführen. Muss in book.toml nach code-editor.js und vor runner.js bzw. http.js stehen.
 // Es wird nichts über das Netzwerk geschickt: Die Antworten kommen von der Funktion answer, die createBrowser bekommt.
 //   answer({ method, url, text }, onStart) liefert { status, reason, headers, text }, headers als Liste von [name, wert] mit kleingeschriebenen Namen.
 //   undefined heißt: keine Antwort. Die Meldung eines geworfenen Fehlers erscheint anstelle der Antwort.
@@ -27,7 +27,7 @@ window.miniBrowser = (() => {
       'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       ...(method === 'POST' ? ['Content-Type: application/x-www-form-urlencoded', '', body] : []),
     ].join('\n');
-    return { method, url, version, body, text };
+    return { method, url, version, text };
   };
 
   // Anfrage aus einem Codeblock.
@@ -45,7 +45,7 @@ window.miniBrowser = (() => {
     const host = lines.map((line) => line.match(/^\s*host:\s*(\S+)/i)?.[1]).find(Boolean);
     if (!host) throw new Error('Es fehlt der Header Host, z. B. Host: github.com.');
     const body = rest.join('\n\n');
-    return { method, version, url: parseUrl(host + path), body, text: `${head}\n\n${body}` };
+    return { method, version, url: parseUrl(host + path), text: `${head}\n\n${body}` };
   };
 
   const headerOf = ({ headers }, name) => headers.find(([key]) => key === name)?.[1];
@@ -59,10 +59,16 @@ window.miniBrowser = (() => {
     text,
   ].join('\n');
 
-  // Nach 307 und 308 wird die Anfrage unverändert wiederholt, sonst folgt eine GET-Anfrage.
-  const redirect = ({ method, url, body }, response) => {
-    const target = parseUrl(headerOf(response, 'location'), url);
-    return [307, 308].includes(response.status) ? createRequest(method, target, body) : createRequest('GET', target, '');
+  // Wie im echten Browser: 303 macht aus jeder Anfrage eine GET-Anfrage, 301 und 302 nur aus POST. Dann entfallen der Body und seine Header.
+  // Alles andere bleibt bis auf Pfad und Host gleich.
+  const redirect = ({ method, url: from, version, text }, response) => {
+    const url = parseUrl(headerOf(response, 'location'), from);
+    const toGet = response.status === 303 ? method !== 'HEAD' : [301, 302].includes(response.status) && method === 'POST';
+    if (toGet) method = 'GET';
+    const [head, ...body] = text.split('\n\n');
+    const headers = head.split('\n').slice(1).filter((line) => !(toGet ? /^\s*(host:|content-)/i : /^\s*host:/i).test(line));
+    const newHead = [`${method} ${url.pathname}${url.search} ${version}`, `Host: ${url.host}`, ...headers].join('\n');
+    return { method, url, version, text: [newHead, ...(toGet ? [] : body)].join('\n\n') };
   };
 
   let count = 0;
@@ -79,11 +85,8 @@ window.miniBrowser = (() => {
     // Ohne allow-scripts laufen keine Skripte aus dem HTML-Code. Links und Formulare fängt load ab.
     // shortcut: Bilder und CSS mit relativer Adresse kommen nicht von answer, erst nötig, wenn ein Kapitel sie braucht.
     frame.setAttribute('sandbox', 'allow-same-origin allow-forms');
-    const request = el('pre', { className: 'http-text' });
-    const response = el('pre', { className: 'http-text' });
-    const requestBox = el('section', { className: 'http-box' }, el('strong', { textContent: 'HTTP-Anfrage' }), request);
-    const responseBox = el('section', { className: 'http-box' }, el('strong', { textContent: 'HTTP-Antwort' }), response);
-    const messages = el('div', { className: 'http-messages', hidden: true }, requestBox, responseBox);
+    const createBox = (title, textContent) => el('section', { className: 'http-box' }, el('strong', { textContent: title }), el('pre', { className: 'http-text', textContent }));
+    const messages = el('div', { className: 'http-messages', hidden: true });
     messages.setAttribute('role', 'status');
     const node = el('div', { className: 'http-window' }, tab, bar, frame, messages);
 
@@ -97,8 +100,7 @@ window.miniBrowser = (() => {
 
     const fail = (text) => {
       messages.hidden = false;
-      requestBox.hidden = true;
-      response.textContent = text;
+      messages.replaceChildren(createBox('HTTP-Antwort', text));
     };
 
     // Als type="button" löst Enter in der Adresszeile den Stopp nicht aus.
@@ -113,18 +115,20 @@ window.miniBrowser = (() => {
       if (busy) return;
       busy = true;
       try {
-        let result = await answer(job, setStop);
-        for (let i = 0; REDIRECTS.includes(result?.status) && headerOf(result, 'location') && i < MAX_REDIRECTS; i++) {
-          job = redirect(job, result);
+        // Bei einer Weiterleitung erscheinen alle Anfragen und Antworten nacheinander.
+        const boxes = [];
+        let result;
+        for (let i = 0; i <= MAX_REDIRECTS; i++) {
+          if (i) job = redirect(job, result);
           result = await answer(job, setStop);
+          if (!result) {
+            messages.hidden = true;
+            return;
+          }
+          boxes.push(createBox('HTTP-Anfrage', job.text), createBox('HTTP-Antwort', formatResponse(job.version, result)));
+          if (!REDIRECTS.includes(result.status) || !headerOf(result, 'location')) break;
         }
-        if (!result) {
-          messages.hidden = true;
-          return;
-        }
-        requestBox.hidden = false;
-        request.textContent = job.text;
-        response.textContent = formatResponse(job.version, result);
+        messages.replaceChildren(...boxes);
         const isHtml = headerOf(result, 'content-type')?.startsWith('text/html');
         show(job.url, isHtml ? result.text : el('pre', { textContent: result.text }).outerHTML, true);
         messages.hidden = false;
@@ -159,6 +163,10 @@ window.miniBrowser = (() => {
       if (!doc) return;
       // Wie im echten Browser steht im Tab die Adresse, wenn die Seite keinen Titel hat.
       if (current) tab.textContent = tab.title = doc.title || current.href.replace(/^https?:\/\//, '');
+      // Z. B. /docs besteht nur aus Skripten und bliebe sonst ohne Erklärung leer.
+      if (doc.scripts.length && !doc.body.innerText.trim()) {
+        doc.body.textContent = 'Diese Seite braucht JavaScript. Das läuft in diesem Browser nicht. Starte die App auf deinem Rechner, um sie zu sehen.';
+      }
       doc.addEventListener('click', (e) => {
         const link = e.target.closest('a[href]');
         if (!link) return;

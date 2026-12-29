@@ -76,7 +76,7 @@ pre:has(> .http-request) {
 
 /* Bei selbst geschriebenen Anfragen stehen Methode und Adresse schon im Codeblock. */
 .http-response-only {
-    & .http-tab, &:not(.http-stoppable) .http-address, & .http-address input, & .http-box:first-child {
+    & .http-tab, &:not(.http-stoppable) .http-address, & .http-address input, & .http-box:first-child:not(:last-child) {
         display: none;
     }
 }

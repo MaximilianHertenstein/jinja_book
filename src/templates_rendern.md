@@ -1,5 +1,7 @@
 # Templates rendern
 
+Bisher hast du die Templates mit dem Button ▶ gerendert. In einem Programm übernimmt das der Python-Code.
+
 Um in einem Programm Templates zu rendern, müssen wir zunächst das Template in einer Datei speichern.
 Dafür bietet es sich an, im Projektordner einen neuen Ordner mit dem Namen `templates` zu erstellen.
 Dort speichern wir den Template-Code aus dem letzten Kapitel

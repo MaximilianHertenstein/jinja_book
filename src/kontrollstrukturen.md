@@ -16,18 +16,30 @@ Im Folgenden sind Beispiele für die in Templates wichtigsten Kontrollstrukturen
 
 ## Schleifen über Listen
 
+Die Schleife erzeugt für jedes Element der Liste einen Absatz.
+
+```python,py-execute
+users = ["Alex", "Ida"]
+```
+
 ```html,jinja-execute
-{% for x in [1, 3] %}
-    <p>Hello User {{ x }}.</p>
+{% for user in users %}
+    <p>Hallo {{ user }}.</p>
 {% endfor %}
 ```
 
 ## if-else-Statements
 
+Welcher Absatz ausgegeben wird, hängt vom Alter ab.
+
+```python,py-execute
+age = 17
+```
+
 ```html,jinja-execute
-{% if 2 * 2 == 5 %}
-    <p>true</p>
+{% if age >= 18 %}
+    <p>Du bist volljährig.</p>
 {% else %}
-    <p>not true</p>
+    <p>Du bist noch nicht volljährig.</p>
 {% endif %}
 ```

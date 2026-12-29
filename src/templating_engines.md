@@ -15,22 +15,26 @@ In diesem Template ist `{{ username }}` der Platzhalter.
 
 ## Templating-Engines
 
-Eine Templating-Engine ist ein Programm, das aus einem Template und Werten eine Ausgabe erzeugt.
+Eine Templating-Engine ist ein Programm, das aus einem Template und Werten eine Ausgabe erzeugt. Dieser Prozess wird *rendern* genannt.
 
-Z. B. wird aus dem Template von oben und dem Wert
+Im Folgenden kannst du ein Template selbst rendern. Führe zuerst den Python-Code aus und rendere dann das Template.
+Dafür erscheint der Button ▶, wenn du mit der Maus über einen Block fährst.
 
-```python,jinja-render
+Zuerst legen wir in Python den Wert für den Platzhalter fest.
+
+```python,py-execute
 username = "Alex"
 ```
 
-die Ausgabe
+Danach rendern wir das Template von oben mit diesem Wert.
 
-```html
-<p> Hallo Alex </p>
+```html,jinja-execute
+<p> Hallo {{ username }} </p>
 ```
 
-erzeugt. Dieser Prozess wird *rendern* genannt. Die Ausgabe ist normales HTML, das der Browser anzeigen kann.
+Die Ausgabe ist normales HTML, das der Browser anzeigen kann.
 
-Du kannst das Template und den Wert ändern und das Template selbst rendern. Dafür erscheint der Button ▶, wenn du mit der Maus über den Python-Block fährst.
+Du kannst den Wert und das Template ändern. Die Ausgabe ändert sich dadurch nicht automatisch.
+Nach einer Änderung am Wert musst du den Python-Code wieder ausführen und das Template neu rendern.
 
 Wir werden im Unterricht die Templating-Engine Jinja (<https://jinja.palletsprojects.com/>) verwenden.

@@ -5,12 +5,14 @@ Anders als bei einer Python-Funktion müssen wir die Parameter vorher nicht defi
 
 Zwischen den geschweiften Klammern können wir Ausdrücke verwenden, die fast wie in Python aussehen.
 
-Z. B.
+Z. B. können wir mit dem Wert
 
-```html,jinja
-<p> Hallo {{ username + ". Wie geht es dir?" }} </p>
+```python,py-execute
+username = "Alex"
 ```
 
-```python,jinja-render
-username = "Alex"
+das folgende Template rendern.
+
+```html,jinja-execute
+<p> Hallo {{ username + ". Wie geht es dir?" }} </p>
 ```

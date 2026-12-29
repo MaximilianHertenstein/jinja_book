@@ -12,13 +12,12 @@ Zum Bauen genügt mdBook 0.5.4: `mdbook build` oder `mdbook serve`.
 | --- | --- |
 | `html,jinja` | editierbares Template ohne Button |
 | `html,jinja,name.html` | wie oben, liegt zusätzlich als `templates/name.html` bereit |
-| `html,jinja-execute` | Template, das ohne Werte gerendert wird |
-| `python,jinja-render` | Werte, mit denen das Template darüber gerendert wird |
+| `html,jinja-execute` | Template, das mit ▶ gerendert wird |
 | `python,py-execute` | Python-Code |
 | `python,fastapi` | vollständiges Programm mit einer FastAPI-App namens `app`, ▶ übernimmt Änderungen |
 | `<div class="http-browser" data-url="http://localhost:8000/"></div>` | Mini-Browser für die App im Block darüber |
 
-Alle `py-execute`-Blöcke einer Seite teilen sich ihre Variablen.
+Alle `py-execute`-Blöcke einer Seite teilen sich ihre Variablen. Auch `jinja-execute`-Templates nutzen sie, sobald der Python-Block ausgeführt wurde.
 
 Die Dateien für Editor, Runner und Mini-Browser werden in `fastapi_book` geändert und mit `sh fastapi_book/scripts/copy-shared.sh` in die anderen Bücher kopiert.
 

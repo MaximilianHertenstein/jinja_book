@@ -33,6 +33,8 @@ from jinja2 import Environment, FileSystemLoader
 ```
 
 Dadurch werden die Klassen `Environment` und `FileSystemLoader` importiert.
+Hinter `from` steht der Name der Bibliothek und hinter `import` stehen die Namen der Klassen. Mehrere Namen trennen wir durch Kommas.
+Ohne den Import erhalten wir einen `NameError`, wenn wir die Klassen verwenden.
 
 Jetzt können wir mit dem folgenden Code ein `Environment` erzeugen. Dieses Objekt lädt unsere Templates und enthält die Einstellungen für das Rendern.
 

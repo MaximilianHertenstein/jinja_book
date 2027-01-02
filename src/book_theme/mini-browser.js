@@ -1,5 +1,5 @@
-// Mini-Browser mit Adresszeile. Diese Datei und mini-browser.css sind in jinja_book, fastapi_book und http_book identisch:
-// in fastapi_book ändern, dann dort scripts/copy-shared.sh ausführen. Muss in book.toml nach code-editor.js und vor runner.js bzw. http.js stehen.
+// Mini-Browser mit Adresszeile. Diese Datei und mini-browser.css sind in jinja_book, fastapi_book, http_book, javalin_book und jte_book identisch:
+// in fastapi_book ändern, dann dort scripts/copy-shared.sh ausführen. Muss in book.toml nach code-editor.js und vor runner.js, http.js bzw. java-web-runner.js stehen.
 // Es wird nichts über das Netzwerk geschickt: Die Antworten kommen von der Funktion answer, die createBrowser bekommt.
 //   answer({ method, url, text }, onStart) liefert { status, reason, headers, text }, headers als Liste von [name, wert] mit kleingeschriebenen Namen.
 //   undefined heißt: keine Antwort. Die Meldung eines geworfenen Fehlers erscheint anstelle der Antwort.
@@ -12,6 +12,8 @@ window.miniBrowser = (() => {
   const parseUrl = (text, base) => {
     const url = new URL(base || /^[a-z]+:\/\//i.test(text) ? text : `http://${text}`, base);
     if (!/^https?:$/.test(url.protocol)) throw new TypeError('kein HTTP');
+    // Beides meint den eigenen Rechner. fastapi dev zeigt 127.0.0.1 an.
+    if (url.hostname === '127.0.0.1') url.hostname = 'localhost';
     // github.com und hypermedia.systems leiten auf https um. HTTP/2 verwenden Browser auch nur dort.
     if (url.hostname !== 'localhost') url.protocol = 'https:';
     url.hash = '';

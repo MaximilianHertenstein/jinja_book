@@ -1,6 +1,6 @@
 // Editierbare Codeblöcke mit ▶-Button. Diese Datei und code-editor.css sind in python_book, jinja_book,
-// fastapi_book, http_book, java_book und cpp_book identisch: hier ändern, dann scripts/copy-shared.sh in fastapi_book ausführen.
-// Muss in book.toml vor runner.js, http.js, java-runner.js bzw. cpp-runner.js stehen.
+// fastapi_book, http_book, java_book, cpp_book, javalin_book, jte_book und js_book identisch: hier ändern, dann scripts/copy-shared.sh in fastapi_book ausführen.
+// Muss in book.toml vor runner.js, http.js, java-runner.js, java-web-runner.js, live.js bzw. cpp-runner.js stehen.
 window.codeEditor = (() => {
   const el = (tag, props, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -10,7 +10,8 @@ window.codeEditor = (() => {
 
   // Editierter Code robust lesen: innerText bildet <br>/<div> aus
   // contentEditable-Umbrüchen auf \n ab, textContent würde Zeilen verkleben.
-  const codeOf = (block) => block.innerText ?? block.textContent;
+  // In einem zugeklappten <details> ist innerText leer.
+  const codeOf = (block) => block.innerText || block.textContent;
 
   const rehighlight = (block) => {
     const code = codeOf(block);
@@ -38,19 +39,20 @@ window.codeEditor = (() => {
     return before.textContent.split('\n').at(-1);
   };
 
-  // Enter übernimmt die Einrückung der Zeile, nach einem Doppelpunkt (Python) oder { (Java, C++) eine Stufe mehr.
+  // Enter übernimmt die Einrückung der Zeile, nach einem Doppelpunkt (Python) oder { (Java, C++, JavaScript) eine Stufe mehr.
   // Backspace löscht dort eine ganze Stufe. Tab bleibt frei, um den Block per Tastatur zu verlassen.
   const keepIndentation = (block) => {
     // Zeilenenden, nach denen eine neue Stufe beginnt
     const opener = block.classList.contains('language-python') ? /:\s*(#.*)?$/
-      : block.matches('.language-java, .language-cpp') ? /\{\s*(\/\/.*)?$/ : undefined;
+      : block.matches('.language-java, .language-cpp, .live') ? /\{\s*(\/\/.*)?$/ : undefined;
+    const step = block.matches('.live') ? '  ' : '    '; // JavaScript und HTML rücken um zwei Leerzeichen ein
     let indentation = '';
     block.addEventListener('beforeinput', (e) => {
       indentation = '';
       if (!['insertLineBreak', 'insertParagraph'].includes(e.inputType)) return;
       const line = lineBeforeCaret(block);
       indentation = line.match(/^[ \t]*/)[0];
-      if (opener?.test(line)) indentation += '    ';
+      if (opener?.test(line)) indentation += step;
     });
     // execCommand, damit Strg+Z weiter funktioniert.
     block.addEventListener('input', () => {
@@ -64,7 +66,7 @@ window.codeEditor = (() => {
       const line = lineBeforeCaret(block);
       if (!/^ {2,}$/.test(line)) return;
       e.preventDefault();
-      for (let i = line.length % 4 || 4; i > 0; i--) selection.modify('extend', 'backward', 'character');
+      for (let i = line.length % step.length || step.length; i > 0; i--) selection.modify('extend', 'backward', 'character');
       document.execCommand('delete');
     });
   };
